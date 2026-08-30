@@ -1,0 +1,49 @@
+name: Fetch upstream source
+
+on:
+  push:
+    branches:
+      - assistant/fetch-new-api-source-20260830
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and package source
+        shell: bash
+        run: |
+          set +e
+          {
+            echo "Downloading QuantumNous/new-api v1.0.0-rc.27"
+            curl -fL --retry 3 --retry-delay 2 \
+              https://github.com/QuantumNous/new-api/archive/refs/tags/v1.0.0-rc.27.zip \
+              -o upstream.zip
+            unzip -q upstream.zip
+            src_dir="$(find . -maxdepth 1 -type d -name 'new-api-*' | head -n 1)"
+            test -n "$src_dir"
+            mv "$src_dir" new-api
+            rm -rf new-api/.git
+            zip -qr new-api-v1.0.0-rc.27.zip new-api
+            echo "Source archive created successfully"
+          } >fetch.log 2>&1
+          status=$?
+          echo "status=$status" >>fetch.log
+          if [ "$status" -ne 0 ]; then
+            touch FETCH_FAILED
+          fi
+          exit 0
+
+      - name: Upload source and diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-api-source-v1.0.0-rc.27
+          path: |
+            new-api-v1.0.0-rc.27.zip
+            fetch.log
+            FETCH_FAILED
+          if-no-files-found: warn
+          retention-days: 1
+          compression-level: 0
