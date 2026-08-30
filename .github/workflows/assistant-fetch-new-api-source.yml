@@ -1,0 +1,29 @@
+name: Fetch upstream source
+
+on:
+  push:
+    branches:
+      - assistant/fetch-new-api-source-20260830
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch v1.0.0-rc.27 https://github.com/QuantumNous/new-api.git new-api
+          rm -rf new-api/.git
+          zip -qr new-api-v1.0.0-rc.27.zip new-api
+      - name: Upload source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-api-source-v1.0.0-rc.27
+          path: new-api-v1.0.0-rc.27.zip
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
